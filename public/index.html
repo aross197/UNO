@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070a14">
+<title>UNO ARENA</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@400;600;700;800;900&display=swap');
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#070a14;color:#fff;font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
+button,input{font:inherit}button{cursor:pointer;border:0}
+#app{max-width:1100px;margin:0 auto;padding:12px 14px 28px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 2px 16px}
+.logo{font:900 22px Orbitron;letter-spacing:2px;background:linear-gradient(90deg,#fff,#ff6b8a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;background:#4ade80;box-shadow:0 0 10px #4ade80;animation:pulse 2s infinite}
+.status-dot.off{background:#f87171;box-shadow:0 0 10px #f87171}
+.status{font-size:11px;letter-spacing:1.5px;color:#94a3b8;display:flex;align-items:center}
+.screen{display:none;animation:fadeIn .35s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes dealIn{0%{opacity:0;transform:translateY(40px) scale(.6) rotate(-12deg)}100%{opacity:1;transform:none}}
+@keyframes playFly{0%{transform:scale(1)}40%{transform:scale(1.15) translateY(-20px)}100%{transform:scale(1)}}
+@keyframes drawBounce{0%{transform:translateY(0)}40%{transform:translateY(-18px) scale(1.05)}100%{transform:translateY(0)}}
+@keyframes tableGlow{0%,100%{box-shadow:0 0 0 8px #101b30,0 0 0 10px #2a4060,0 25px 80px #0009,inset 0 0 65px #031c23}50%{box-shadow:0 0 0 8px #101b30,0 0 0 10px #3d6a8a,0 25px 90px #0a3,inset 0 0 65px #031c23}}
+@keyframes winPop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+
+.hero{text-align:center;padding:28px 10px 18px}
+.hero h1{font:900 clamp(42px,10vw,80px) Orbitron;margin:6px 0;letter-spacing:-2px;line-height:1}
+.hero h1 span{background:linear-gradient(110deg,#ff375d,#ff8a5c,#ffd45c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 24px #ff375d66)}
+.hero p{color:#94a3b8;max-width:480px;margin:12px auto;line-height:1.55;font-size:14px}
+.panel{background:linear-gradient(160deg,#1a2744ee,#0c1224f5);border:1px solid #334155;border-radius:20px;padding:22px;box-shadow:0 20px 60px #0008,inset 0 1px 0 #ffffff10}
+.lobby{max-width:460px;margin:8px auto}
+label{font-size:10px;color:#94a3b8;letter-spacing:1.8px;font-weight:700}
+input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid #334155;background:#0a1020;color:#fff;margin:8px 0 14px;outline:none;transition:.2s}
+input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px #38bdf833}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border-radius:12px;padding:14px 16px;font-weight:800;letter-spacing:.8px;color:#07101d;background:linear-gradient(110deg,#38bdf8,#818cf8);box-shadow:0 8px 24px #38bdf830;transition:transform .15s,box-shadow .15s,filter .15s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.secondary{background:#1e293b;color:#e2e8f0;border:1px solid #334155;box-shadow:none}
+.btn.red{background:linear-gradient(110deg,#ff375d,#ff794e);color:#fff}
+.btn.gold{background:linear-gradient(110deg,#fbbf24,#f59e0b);color:#1c1000}
+.btn:disabled{opacity:.45;pointer-events:none}
+.wide{grid-column:1/-1}
+.note{color:#64748b;font-size:11px;text-align:center;line-height:1.55;margin-top:14px}
+
+.gameTop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.roomCode{font:800 13px Orbitron;color:#38bdf8;letter-spacing:2px}
+.pill{background:#0f172a;border:1px solid #334155;padding:8px 12px;border-radius:999px;font-size:11px;font-weight:700;color:#cbd5e1;transition:.25s}
+.pill.your-turn{border-color:#fbbf24;color:#fbbf24;box-shadow:0 0 18px #fbbf2444;animation:pulse 1.2s infinite}
+.color-chip{width:14px;height:14px;border-radius:50%;display:inline-block;margin-left:8px;border:2px solid #fff3;vertical-align:middle}
+
+.table{position:relative;min-height:400px;border-radius:48% / 36%;
+  background:radial-gradient(ellipse at 50% 40%,#1a9b6c 0%,#0d6b4a 45%,#064032 100%);
+  box-shadow:0 0 0 8px #101b30,0 0 0 11px #2d4a6a,0 28px 80px #000a,inset 0 0 70px #021810;
+  display:flex;align-items:center;justify-content:center;margin:16px 0 8px;padding:18px;overflow:hidden;
+  animation:tableGlow 4s ease-in-out infinite}
+.table:before{content:"";position:absolute;inset:12px;border:1.5px solid #ffffff18;border-radius:48% / 36%;pointer-events:none}
+.table:after{content:"UNO";position:absolute;font:900 64px Orbitron;color:#ffffff08;letter-spacing:8px;pointer-events:none}
+
+.players{position:absolute;inset:0;pointer-events:none}
+.player{position:absolute;display:flex;align-items:center;gap:8px;background:#0b1220ee;border:1px solid #47556988;border-radius:14px;padding:8px 10px;min-width:108px;box-shadow:0 8px 20px #0006;transition:.25s;backdrop-filter:blur(6px)}
+.player.you{border-color:#38bdf8;box-shadow:0 0 20px #38bdf844}
+.player.active{outline:2px solid #fbbf24;box-shadow:0 0 24px #fbbf2466}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:linear-gradient(135deg,#475569,#1e293b)}
+.pname{font-size:11px;font-weight:800;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.count{font-size:9px;color:#94a3b8;margin-top:2px;font-weight:600}
+.p0{bottom:10px;left:50%;transform:translateX(-50%)}
+.p1{top:12px;left:50%;transform:translateX(-50%)}
+.p2{right:6px;top:50%;transform:translateY(-50%)}
+.p3{left:6px;top:50%;transform:translateY(-50%)}
+.player.active.p0{transform:translateX(-50%) scale(1.04)}
+.player.active.p1{transform:translateX(-50%) scale(1.04)}
+.player.active.p2{transform:translateY(-50%) scale(1.04)}
+.player.active.p3{transform:translateY(-50%) scale(1.04)}
+
+.pile{z-index:2;display:flex;gap:18px;align-items:center;perspective:600px}
+.deck-stack{position:relative;width:clamp(70px,13vw,96px);height:clamp(105px,19vw,142px)}
+.deck-stack .card{position:absolute;inset:0}
+.deck-stack .card:nth-child(1){transform:translate(0,0)}
+.deck-stack .card:nth-child(2){transform:translate(2px,-2px)}
+.deck-stack .card:nth-child(3){transform:translate(4px,-4px)}
+
+.card{width:clamp(70px,13vw,96px);height:clamp(105px,19vw,142px);border-radius:14px;position:relative;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 10px 22px #0008,inset 0 0 0 3px #fff,inset 0 0 0 5px currentColor;
+  user-select:none;transition:transform .18s cubic-bezier(.2,.9,.3,1),box-shadow .18s;
+  font:900 clamp(22px,4.5vw,34px) Orbitron;color:#fff;text-shadow:0 2px 4px #0005}
+.card .oval{position:absolute;inset:12px 10px;border:2.5px solid #ffffffcc;border-radius:50% / 38%;transform:rotate(-28deg);pointer-events:none}
+.card .cTL,.card .cBR{position:absolute;font:900 12px Inter;line-height:1}
+.card .cTL{top:7px;left:8px}
+.card .cBR{bottom:7px;right:8px;transform:rotate(180deg)}
+.card .sym{position:relative;z-index:1;font-size:1.05em}
+.red{background:linear-gradient(155deg,#ff6b7a,#c8102e);color:#c8102e}
+.blue{background:linear-gradient(155deg,#5bb8ff,#0057a8);color:#0057a8}
+.green{background:linear-gradient(155deg,#5eead4,#0d7a4f);color:#0d7a4f}
+.yellow{background:linear-gradient(155deg,#fde047,#ca8a04);color:#ca8a04}
+.yellow .sym,.yellow .cTL,.yellow .cBR{color:#1c1000;text-shadow:none}
+.wild{background:conic-gradient(from 20deg,#ef4444 0 25%,#eab308 0 50%,#22c55e 0 75%,#3b82f6 0);color:#111}
+.wild .sym{background:#111;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:16px;color:#fff;box-shadow:0 2px 8px #0006}
+.back{background:repeating-linear-gradient(45deg,#1e3a5f,#1e3a5f 8px,#254a75 8px,#254a75 16px);color:#94a3b8;box-shadow:0 10px 22px #0008,inset 0 0 0 3px #fff,inset 0 0 0 5px #1e3a5f}
+.back .sym{font:900 14px Orbitron;letter-spacing:1px;color:#e2e8f0;text-shadow:0 0 12px #38bdf8}
+
+.hand{display:flex;justify-content:center;align-items:flex-end;gap:0;overflow-x:auto;padding:22px 10px 10px;min-height:170px;scrollbar-width:thin}
+.hand .card{width:clamp(58px,10vw,82px);height:clamp(88px,15vw,122px);margin-left:-10px;cursor:pointer;animation:dealIn .45s cubic-bezier(.2,.9,.3,1) both}
+.hand .card:first-child{margin-left:0}
+.hand .card:nth-child(1){animation-delay:.02s}
+.hand .card:nth-child(2){animation-delay:.05s}
+.hand .card:nth-child(3){animation-delay:.08s}
+.hand .card:nth-child(4){animation-delay:.11s}
+.hand .card:nth-child(5){animation-delay:.14s}
+.hand .card:nth-child(6){animation-delay:.17s}
+.hand .card:nth-child(7){animation-delay:.2s}
+.hand .card:nth-child(n+8){animation-delay:.23s}
+.hand .card:hover,.hand .card.playable{transform:translateY(-16px) scale(1.06);z-index:5;box-shadow:0 16px 32px #000a,0 0 0 2px #fbbf24,0 0 20px #fbbf2466}
+.hand .card.playable{cursor:pointer}
+.hand .card:not(.playable){filter:brightness(.85)}
+#discard .card{animation:playFly .4s cubic-bezier(.2,.9,.3,1)}
+.hand.drawing .card:last-child{animation:drawBounce .45s ease}
+
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.controls .btn{min-width:112px}
+.message{text-align:center;color:#cbd5e1;min-height:22px;font-weight:700;font-size:13px;margin:6px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#0f172aee;border:1px solid #38bdf8;color:#e2e8f0;padding:12px 20px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;z-index:100;backdrop-filter:blur(8px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.leaders{margin-top:18px}
+.leaders h3{font:800 12px Orbitron;letter-spacing:2px;color:#fbbf24;margin:0 0 10px}
+.leaders div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #1e293b;font-size:13px;color:#94a3b8}
+.leaders div span:first-child{color:#e2e8f0;font-weight:600}
+
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(4px)}
+.modal.open{display:flex;animation:fadeIn .25s ease}
+.modal .panel{width:min(340px,92vw);text-align:center}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.colorBtn{height:56px;border-radius:14px;font-weight:900;color:#fff;font-size:14px;letter-spacing:1px;transition:transform .15s,filter .15s;box-shadow:0 6px 16px #0005}
+.colorBtn:hover{transform:scale(1.04);filter:brightness(1.1)}
+.colorBtn.red{background:linear-gradient(145deg,#ff6b7a,#c8102e)}
+.colorBtn.blue{background:linear-gradient(145deg,#5bb8ff,#0057a8)}
+.colorBtn.green{background:linear-gradient(145deg,#5eead4,#0d7a4f)}
+.colorBtn.yellow{background:linear-gradient(145deg,#fde047,#ca8a04);color:#1c1000}
+
+.win-banner{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60;background:#0008;backdrop-filter:blur(6px)}
+.win-banner.show{display:flex}
+.win-banner .box{animation:winPop .5s cubic-bezier(.2,.9,.3,1);text-align:center;padding:32px;border-radius:24px;background:linear-gradient(160deg,#1e293bee,#0f172aee);border:1px solid #fbbf24;box-shadow:0 0 60px #fbbf2444}
+.win-banner h2{font:900 28px Orbitron;margin:0 0 8px;background:linear-gradient(90deg,#fbbf24,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+@media (max-width:700px){
+  .table{min-height:320px;border-radius:42% / 30%}
+  .p2,.p3{display:none}
+  .hand{min-height:150px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">UNO ARENA</div>
+  <div class="status"><span class="status-dot" id="dot"></span><span id="conn">CONNECTING</span></div>
+</header>
+
+<div id="lobby" class="screen active">
+  <div class="hero">
+    <h1>UNO <span>ARENA</span></h1>
+    <p>Real-time multiplayer. Create a room, quick match, call UNO — or get caught.</p>
+  </div>
+  <div class="panel lobby">
+    <label>YOUR NAME</label>
+    <input id="name" maxlength="18" placeholder="Enter a name" autocomplete="nickname">
+    <div class="actions">
+      <button class="btn" id="create">CREATE ROOM</button>
+      <button class="btn secondary" id="quick">QUICK MATCH</button>
+      <input id="code" placeholder="ROOM CODE" style="grid-column:1/-1;text-transform:uppercase;letter-spacing:2px">
+      <button class="btn gold wide" id="join">JOIN ROOM</button>
+    </div>
+    <p class="note">Share the room code with friends. Works on phone & desktop. Auto-reconnects if you refresh.</p>
+  </div>
+  <div class="panel leaders" style="max-width:460px;margin:16px auto 0">
+    <h3>LEADERBOARD</h3>
+    <div id="leaders">Loading…</div>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div class="gameTop">
+    <div class="roomCode" id="roomCode">ROOM —</div>
+    <div class="pill" id="turnBadge">WAITING</div>
+    <button class="btn secondary" id="leave" style="padding:8px 12px;font-size:12px">LEAVE</button>
+  </div>
+  <div class="message" id="roomMessage">Waiting for players…</div>
+  <div class="table">
+    <div class="players" id="players"></div>
+    <div class="pile">
+      <div class="deck-stack" id="deckStack">
+        <div class="card back"><span class="sym">UNO</span></div>
+        <div class="card back"><span class="sym">UNO</span></div>
+        <div class="card back"><span class="sym">UNO</span></div>
+      </div>
+      <div id="discard"></div>
+    </div>
+  </div>
+  <div class="hand" id="hand"></div>
+  <div class="controls">
+    <button class="btn gold" id="start">START GAME</button>
+    <button class="btn" id="draw">DRAW</button>
+    <button class="btn red" id="uno">UNO!</button>
+  </div>
+</div>
+</div>
+
+<div class="modal" id="colorModal">
+  <div class="panel">
+    <h3 style="margin:0 0 6px;font:800 18px Orbitron">CHOOSE COLOR</h3>
+    <p style="color:#94a3b8;margin:0;font-size:13px">Wild card — pick the next color</p>
+    <div class="colors">
+      <button class="colorBtn red" data-color="red">RED</button>
+      <button class="colorBtn blue" data-color="blue">BLUE</button>
+      <button class="colorBtn green" data-color="green">GREEN</button>
+      <button class="colorBtn yellow" data-color="yellow">YELLOW</button>
+    </div>
+  </div>
+</div>
+
+<div class="win-banner" id="winBanner">
+  <div class="box">
+    <h2 id="winText">YOU WIN!</h2>
+    <p style="color:#94a3b8;margin:0 0 16px">Victory in the Arena</p>
+    <button class="btn gold" id="winOk">NICE</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const socket = io({transports:["websocket","polling"]});
+let playerId = localStorage.getItem("unoArenaId") || crypto.randomUUID();
+localStorage.setItem("unoArenaId", playerId);
+let state = null, pendingWild = null, prevHandLen = 0;
+
+socket.on("connect", () => {
+  $("conn").textContent = "ONLINE";
+  $("dot").classList.remove("off");
+});
+socket.on("disconnect", () => {
+  $("conn").textContent = "OFFLINE";
+  $("dot").classList.add("off");
+});
+socket.on("joined", d => {
+  localStorage.setItem("unoArenaRoom", d.room);
+  playerId = d.playerId;
+  localStorage.setItem("unoArenaId", playerId);
+  $("roomCode").textContent = "ROOM " + d.room;
+  screen("game");
+});
+socket.on("state", s => {
+  const me = s.players.find(p => p.id === playerId);
+  const len = me?.hand?.length ?? 0;
+  if (len > prevHandLen) $("hand").classList.add("drawing");
+  prevHandLen = len;
+  state = s;
+  render();
+  setTimeout(() => $("hand").classList.remove("drawing"), 500);
+});
+socket.on("gameError", msg => toast(msg));
+
+function screen(name){
+  document.querySelectorAll(".screen").forEach(el => el.classList.toggle("active", el.id === name));
+}
+function say(msg){ $("roomMessage").textContent = msg }
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove("show"), 2800);
+}
+function safe(s){ return String(s||"").replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c])) }
+function label(c){
+  if(!c) return "";
+  if(c.value==="skip") return "⊘";
+  if(c.value==="reverse") return "⇄";
+  if(c.value==="+2") return "+2";
+  if(c.value==="+4") return "+4";
+  if(c.value==="wild") return "W";
+  return c.value;
+}
+function action(type, extra={}){ socket.emit("gameAction",{type,...extra}) }
+
+$("create").onclick = () => socket.emit("createRoom",{name:$("name").value,playerId});
+$("join").onclick = () => socket.emit("joinRoom",{name:$("name").value,code:$("code").value,playerId});
+$("quick").onclick = () => socket.emit("quickMatch",{name:$("name").value,playerId});
+$("leave").onclick = () => {
+  localStorage.removeItem("unoArenaRoom");
+  state = null;
+  screen("lobby");
+};
+$("start").onclick = () => action("start");
+$("draw").onclick = () => action("draw");
+$("uno").onclick = () => action("uno");
+$("winOk").onclick = () => $("winBanner").classList.remove("show");
+
+document.querySelectorAll(".colorBtn").forEach(b => b.onclick = () => {
+  $("colorModal").classList.remove("open");
+  action("play",{index:pendingWild,color:b.dataset.color});
+  pendingWild = null;
+});
+
+function render(){
+  if(!state) return;
+  const me = state.players.find(p => p.id === playerId);
+  const myHand = me?.hand || [];
+  const active = state.players[state.turn];
+  const isMyTurn = active?.id === playerId;
+
+  const badge = $("turnBadge");
+  if(state.winner){
+    badge.textContent = "GAME OVER";
+    badge.classList.remove("your-turn");
+  } else if(isMyTurn && state.started){
+    badge.textContent = "YOUR TURN";
+    badge.classList.add("your-turn");
+  } else {
+    badge.textContent = state.started ? "IN PLAY" : "LOBBY";
+    badge.classList.remove("your-turn");
+  }
+  if(state.activeColor && state.started){
+    badge.innerHTML = badge.textContent + ' <span class="color-chip" style="background:'+
+      ({red:"#ef4444",blue:"#3b82f6",green:"#22c55e",yellow:"#eab308"}[state.activeColor]||"#888")+
+      '"></span>';
+  }
+
+  $("players").innerHTML = state.players.map((p,i) => {
+    let pos = state.players.length === 2 ? (i === 0 ? 0 : 1) : i;
+    return '<div class="player p'+pos+' '+(p.id===playerId?"you ":"")+(i===state.turn&&state.started?"active":"")+'">'+ 
+      '<div class="avatar">'+(p.id===playerId?"⚡":"🎮")+'</div>'+
+      '<div><div class="pname">'+safe(p.name)+'</div>'+
+      '<div class="count">'+p.cards+' CARDS · '+(p.connected?"ONLINE":"OFFLINE")+'</div></div></div>';
+  }).join("");
+
+  const top = state.topCard;
+  if(top){
+    const lab = label(top);
+    $("discard").innerHTML = '<div class="card '+top.color+'">'+ 
+      '<span class="oval"></span><span class="cTL">'+lab+'</span><span class="sym">'+lab+'</span><span class="cBR">'+lab+'</span></div>';
+  } else {
+    $("discard").innerHTML = "";
+  }
+
+  $("hand").innerHTML = myHand.map((c,i) => {
+    const playable = state.started && isMyTurn && (c.color==="wild" || c.color===state.activeColor || c.value===top?.value);
+    const lab = label(c);
+    return '<div class="card '+c.color+(playable?" playable":"")+'" data-index="'+i+'">'+ 
+      '<span class="oval"></span><span class="cTL">'+lab+'</span><span class="sym">'+lab+'</span><span class="cBR">'+lab+'</span></div>';
+  }).join("");
+
+  $("hand").querySelectorAll(".card").forEach(el => {
+    el.onclick = () => {
+      const i = Number(el.dataset.index);
+      const card = myHand[i];
+      if(!card) return;
+      if(card.color==="wild"){ pendingWild=i; $("colorModal").classList.add("open"); }
+      else action("play",{index:i});
+    };
+  });
+
+  $("start").hidden = state.started || state.players[0]?.id !== playerId;
+  $("draw").disabled = !state.started || !isMyTurn || !!state.winner;
+  $("uno").disabled = !state.started || myHand.length !== 1 || !!state.winner;
+
+  if(state.winner){
+    say(state.winner + " WINS THE ARENA!");
+    $("winText").textContent = state.winner === (me?.name) ? "YOU WIN!" : state.winner + " WINS!";
+    $("winBanner").classList.add("show");
+  } else if(!state.started){
+    say(state.players.length < 2 ? "Waiting for another player…" : "Ready — host can start. 7 cards each.");
+  } else {
+    say(isMyTurn ? "Your turn — play a matching card or draw." : "Waiting for " + (active?.name || "player") + "…");
+  }
+  if(state.message) $("roomMessage").textContent = state.message;
+}
+
+async function loadLeaders(){
+  try{
+    const rows = await fetch("/api/leaderboard").then(r=>r.json());
+    $("leaders").innerHTML = rows.length
+      ? rows.map((p,i)=>'<div><span>'+(i+1)+'. '+safe(p.name)+'</span><span>'+p.wins+' WINS · '+p.winRate+'%</span></div>').join("")
+      : "No champions yet. Be the first.";
+  } catch { $("leaders").textContent = "Leaderboard unavailable."; }
+}
+loadLeaders();
+
+const previousRoom = localStorage.getItem("unoArenaRoom");
+if(previousRoom){
+  socket.on("connect", () => {
+    socket.emit("reconnectRoom",{code:previousRoom,playerId});
+  });
+}
+</script>
+</body>
+</html>
